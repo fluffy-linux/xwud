@@ -184,7 +184,8 @@ main(int argc, char *argv[])
 	    geom = argv[i];
 	    continue;
 	}
-	if (strcmp(argv[i], "-help") == 0) {
+	if ((strcmp(argv[i], "-help") == 0) ||
+            (strcmp(argv[i], "--help") == 0)) {
 	    usage(NULL);
 	}
 	if (strcmp(argv[i], "-in") == 0) {
@@ -239,7 +240,8 @@ main(int argc, char *argv[])
 	    vis = argv[i];
 	    continue;
 	}
-	if (strcmp(argv[i], "-version") == 0) {
+	if ((strcmp(argv[i], "-version") == 0) ||
+            (strcmp(argv[i], "--version") == 0)) {
 	    puts(PACKAGE_STRING);
 	    exit(0);
 	}
