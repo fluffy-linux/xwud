@@ -378,6 +378,8 @@ main(int argc, char *argv[])
 
     if (std) {
 	map_name = malloc(strlen(std) + 9);
+	if (map_name == NULL)
+	    Error("Can't malloc map name");
 	strcpy(map_name, "RGB_");
 	strcat(map_name, std);
 	strcat(map_name, "_MAP");
@@ -535,6 +537,8 @@ main(int argc, char *argv[])
 				 in_image->width, in_image->height,
 				 XBitmapPad(dpy), 0);
 	out_image->data = malloc(Image_Size(out_image));
+	if (out_image->data == NULL)
+	    Error("Can't malloc output image data");
 	Extract_Plane(in_image, out_image, plane);
 	ncolors = 0;
     } else if (rawbits || newmap) {
@@ -547,6 +551,8 @@ main(int argc, char *argv[])
 				 in_image->width, in_image->height,
 				 XBitmapPad(dpy), 0);
 	out_image->data = malloc(Image_Size(out_image));
+	if (out_image->data == NULL)
+	    Error("Can't malloc output image data");
 	if (std) {
 	    if (!stdmap->green_max && !stdmap->blue_max && IsGray(dpy, stdmap))
 		Do_StdGray(dpy, stdmap, ncolors, colors, in_image, out_image);
@@ -786,13 +792,23 @@ putScaledImage(Display *display, Drawable d, GC gc, XImage *src_image,
 			      dest_width, h,
 			      src_image->bitmap_pad, 0);
     dest_image->data = malloc(dest_image->bytes_per_line * h);
+    if (dest_image->data == NULL)
+        Error("Can't malloc scaled image data");
     fast8 = (src_image->depth == 8 && src_image->bits_per_pixel == 8 &&
 	     dest_image->bits_per_pixel == 8 && src_image->format == ZPixmap);
 
     table.x = (Position *) malloc(sizeof(Position) * (src_image->width + 1));
+    if (table.x == NULL)
+        Error("Can't malloc scaled image X table");
     table.y = (Position *) malloc(sizeof(Position) * (src_image->height + 1));
+    if (table.y == NULL)
+        Error("Can't malloc scaled image Y table");
     table.width = (Dimension *) malloc(sizeof(Dimension) * src_image->width);
+    if (table.width == NULL)
+        Error("Can't malloc scaled image width table");
     table.height = (Dimension *) malloc(sizeof(Dimension)*src_image->height);
+    if (table.height == NULL)
+        Error("Can't malloc scaled image height table");
     
     table.x[0] = 0;
     for (x = 1; x <= src_image->width; x++) {
