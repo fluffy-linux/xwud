@@ -377,12 +377,12 @@ main(int argc, char *argv[])
     in_image->data = buffer;
 
     if (std) {
-	map_name = malloc(strlen(std) + 9);
+	size_t map_name_len = strlen(std) + 9;
+
+	map_name = malloc(map_name_len);
 	if (map_name == NULL)
 	    Error("Can't malloc map name");
-	strcpy(map_name, "RGB_");
-	strcat(map_name, std);
-	strcat(map_name, "_MAP");
+	snprintf(map_name, map_name_len, "RGB_%s_MAP", std);
 	Latin1Upper(map_name);
 	map_prop = XInternAtom(dpy, map_name, True);
 	if (!map_prop || !XGetRGBColormaps(dpy, RootWindow(dpy, screen),
