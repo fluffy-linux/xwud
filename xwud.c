@@ -861,10 +861,10 @@ putScaledImage(Display *display, Drawable d, GC gc, XImage *src_image,
 	    break;
     }
     
-    XFree((char *)table.x);
-    XFree((char *)table.y);
-    XFree((char *)table.width);
-    XFree((char *)table.height);
+    free(table.x);
+    free(table.y);
+    free(table.width);
+    free(table.height);
 
     XDestroyImage(dest_image);
 }
