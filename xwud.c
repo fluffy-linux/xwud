@@ -78,7 +78,7 @@ static void _swaplong(char *bp, unsigned int n);
 static void DumpHeader(const XWDFileHeader *header, const char *win_name);
 
 static void _X_NORETURN _X_COLD
-usage(const char *errmsg)
+usage(const char *errmsg, int exitstatus)
 {
     if (errmsg != NULL)
         fprintf (stderr, "%s: %s\n\n", progname, errmsg);
@@ -90,7 +90,7 @@ usage(const char *errmsg)
  "            [-help] [-rv] [-plane <number>] [-fg <color>] [-bg <color>]\n"
  "            [-scale] [-dumpheader] [-version]\n"
         );
-    exit(1);
+    exit(exitstatus);
 }
 
 static Bool
@@ -161,12 +161,14 @@ main(int argc, char *argv[])
 
     for (i = 1; i < argc; i++) {
 	if (strcmp(argv[i], "-bg") == 0) {
-	    if (++i >= argc) usage("-bg requires an argument");
+	    if (++i >= argc)
+		usage("-bg requires an argument", EXIT_FAILURE);
 	    bgname = argv[i];
 	    continue;
 	}
 	if (strcmp(argv[i], "-display") == 0) {
-	    if (++i >= argc) usage("-display requires an argument");
+	    if (++i >= argc)
+		usage("-display requires an argument", EXIT_FAILURE);
 	    display_name = argv[i];
 	    continue;
 	}
@@ -175,21 +177,24 @@ main(int argc, char *argv[])
 	    continue;
 	}
 	if (strcmp(argv[i], "-fg") == 0) {
-	    if (++i >= argc) usage("-fg requires an argument");
+	    if (++i >= argc)
+		usage("-fg requires an argument", EXIT_FAILURE);
 	    fgname = argv[i];
 	    continue;
 	}
 	if (strcmp(argv[i], "-geometry") == 0) {
-	    if (++i >= argc) usage("-geometry requires an argument");
+	    if (++i >= argc)
+		usage("-geometry requires an argument", EXIT_FAILURE);
 	    geom = argv[i];
 	    continue;
 	}
 	if ((strcmp(argv[i], "-help") == 0) ||
             (strcmp(argv[i], "--help") == 0)) {
-	    usage(NULL);
+	    usage(NULL, EXIT_SUCCESS);
 	}
 	if (strcmp(argv[i], "-in") == 0) {
-	    if (++i >= argc) usage("-in requires an argument");
+	    if (++i >= argc)
+		usage("-in requires an argument", EXIT_FAILURE);
 	    file_name = argv[i];
 	    continue;
 	}
@@ -199,7 +204,8 @@ main(int argc, char *argv[])
 	}
 	if (strcmp(argv[i], "-new") == 0) {
 	    newmap = True;
-	    if (std) usage("-new cannot be specified with -std");
+	    if (std)
+		usage("-new cannot be specified with -std", EXIT_FAILURE);
 	    continue;
 	}
 	if (strcmp(argv[i], "-noclick") == 0) {
@@ -207,13 +213,15 @@ main(int argc, char *argv[])
 	    continue;
 	}
 	if (strcmp(argv[i], "-plane") == 0) {
-	    if (++i >= argc) usage("-plane requires an argument");
+	    if (++i >= argc)
+		usage("-plane requires an argument", EXIT_FAILURE);
 	    plane = atoi(argv[i]);
 	    continue;
 	}
 	if (strcmp(argv[i], "-raw") == 0) {
 	    rawbits = True;
-	    if (std) usage("-new cannot be specified with -std");
+	    if (std)
+		usage("-new cannot be specified with -std", EXIT_FAILURE);
 	    continue;
 	}
 	if (strcmp(argv[i], "-rv") == 0) {
@@ -229,25 +237,28 @@ main(int argc, char *argv[])
 	    continue;
 	}
 	if (strcmp(argv[i], "-std") == 0) {
-	    if (++i >= argc) usage("-std requires an argument");
+	    if (++i >= argc)
+		usage("-std requires an argument", EXIT_FAILURE);
 	    std = argv[i];
 	    if (newmap || rawbits)
-                usage("-std cannot be specified with -raw or -new");
+                usage("-std cannot be specified with -raw or -new",
+		      EXIT_FAILURE);
 	    continue;
 	}
 	if (strcmp(argv[i], "-vis") == 0) {
-	    if (++i >= argc) usage("-vis requires an argument");
+	    if (++i >= argc)
+		usage("-vis requires an argument", EXIT_FAILURE);
 	    vis = argv[i];
 	    continue;
 	}
 	if ((strcmp(argv[i], "-version") == 0) ||
             (strcmp(argv[i], "--version") == 0)) {
 	    puts(PACKAGE_STRING);
-	    exit(0);
+	    exit(EXIT_SUCCESS);
 	}
 	fprintf (stderr, "%s: unrecognized argument '%s'\n\n",
 		 progname, argv[i]);
-	usage(NULL);
+	usage(NULL, EXIT_FAILURE);
     }
     
     if (file_name) {
@@ -264,7 +275,7 @@ main(int argc, char *argv[])
     if (dpy == NULL) {
 	fprintf(stderr, "%s:  unable to open display \"%s\"\n",
 		progname, XDisplayName(display_name));
-	exit(1);
+	exit(EXIT_FAILURE);
     }
     screen = DefaultScreen(dpy);
 
@@ -302,7 +313,7 @@ main(int argc, char *argv[])
 
     if (dump_header) {
 	DumpHeader(&header, win_name);
-	exit(0);
+	exit(EXIT_SUCCESS);
     }
    
     /* initialize the input image */
@@ -665,7 +676,7 @@ main(int argc, char *argv[])
 	  if (event.xclient.message_type == wm_protocols && 
 	      event.xclient.data.l[0] == wm_delete_window)  {
 	    XCloseDisplay(dpy);
-	    exit(0);		/* ICCCM delete window */
+	    exit(EXIT_SUCCESS);		/* ICCCM delete window */
 	  }
 	    break;
 	case ButtonPress:
@@ -673,14 +684,14 @@ main(int argc, char *argv[])
 	case ButtonRelease:
 	    if (onclick) {
 		XCloseDisplay(dpy);
-		exit(0);
+		exit(EXIT_SUCCESS);
 	    }
 	    break;
 	case KeyPress:
 	    i = XLookupString(&event.xkey, &c, 1, NULL, NULL);
 	    if ((i == 1) && ((c == 'q') || (c == 'Q') || (c == '\03'))) {
 		XCloseDisplay(dpy);
-		exit(0);
+		exit(EXIT_SUCCESS);
 	    }
 	    break;
 	case ConfigureNotify:
@@ -706,7 +717,7 @@ main(int argc, char *argv[])
 	    break;
 	}
     }
-    exit(0);
+    exit(EXIT_SUCCESS);
 }
 
 static void
@@ -1184,7 +1195,7 @@ Error(const char *string)
 		perror("xwud");
 		fprintf(stderr, "\n");
 	}
-	exit(1);
+	exit(EXIT_FAILURE);
 }
 
 static void
