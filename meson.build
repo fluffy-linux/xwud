@@ -25,7 +25,7 @@
 project(
   'xwud',
   'c',
-  version: '1.0.7',
+  version: '1.0.8',
   license: 'MIT-open-group',
   license_files: 'COPYING',
   meson_version: '>= 1.1.0',
