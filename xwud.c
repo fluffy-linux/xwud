@@ -43,6 +43,12 @@ from The Open Group.
 #include <errno.h>
 #include <stdlib.h>
 
+#ifndef HAVE_REALLOCARRAY
+# define mallocarray(num, size) malloc((num) * (size))
+#else
+# define mallocarray(num, size) reallocarray(NULL, num, size)
+#endif
+
 static Atom wm_protocols;
 static Atom wm_delete_window;
 static int split;
@@ -339,7 +345,7 @@ main(int argc, char *argv[])
 
     /* read in the color map buffer */
     if ((ncolors = header.ncolors)) {
-        colors = (XColor *) malloc((unsigned) ncolors * sizeof(XColor));
+        colors = mallocarray((unsigned) ncolors, sizeof(XColor));
         if (!colors)
             Error("Can't malloc color table");
         for (i = 0; i < ncolors; i++) {
@@ -820,22 +826,22 @@ putScaledImage(Display *display, Drawable d, GC gc, XImage *src_image,
                                   DefaultScreenOfDisplay(display)),
                               src_image->depth, src_image->format, 0, NULL,
                               dest_width, h, src_image->bitmap_pad, 0);
-    dest_image->data = malloc(dest_image->bytes_per_line * h);
+    dest_image->data = mallocarray(dest_image->bytes_per_line, h);
     if (dest_image->data == NULL)
         Error("Can't malloc scaled image data");
     fast8 = (src_image->depth == 8 && src_image->bits_per_pixel == 8 &&
              dest_image->bits_per_pixel == 8 && src_image->format == ZPixmap);
 
-    table.x = (Position *) malloc(sizeof(Position) * (src_image->width + 1));
+    table.x = mallocarray((src_image->width + 1), sizeof(Position));
     if (table.x == NULL)
         Error("Can't malloc scaled image X table");
-    table.y = (Position *) malloc(sizeof(Position) * (src_image->height + 1));
+    table.y = mallocarray((src_image->height + 1), sizeof(Position));
     if (table.y == NULL)
         Error("Can't malloc scaled image Y table");
-    table.width = (Dimension *) malloc(sizeof(Dimension) * src_image->width);
+    table.width = mallocarray(src_image->width, sizeof(Dimension));
     if (table.width == NULL)
         Error("Can't malloc scaled image width table");
-    table.height = (Dimension *) malloc(sizeof(Dimension) * src_image->height);
+    table.height = mallocarray(src_image->height, sizeof(Dimension));
     if (table.height == NULL)
         Error("Can't malloc scaled image height table");
 
@@ -1079,7 +1085,7 @@ Do_Direct(Display *dpy, XWDFileHeader *header, Colormap *colormap,
     }
     if (in_image->depth <= 12) {
         pix = 1 << in_image->depth;
-        pixels = (unsigned long *) malloc(sizeof(unsigned long) * pix);
+        pixels = mallocarray(pix, sizeof(unsigned long));
         if (pixels == NULL)
             Error("Unable to allocate memory for pixel conversion");
         for (i = 0; i < pix; i++)
@@ -1149,8 +1155,8 @@ Do_Direct(Display *dpy, XWDFileHeader *header, Colormap *colormap,
         if (header->visual_class == TrueColor)
             ncolors = 0;
         pix = 1 << 12;
-        pixels = (unsigned long *) malloc(sizeof(unsigned long) * pix);
-        rpixels = (unsigned long *) malloc(sizeof(unsigned long) * pix);
+        pixels = mallocarray(pix, sizeof(unsigned long));
+        rpixels = mallocarray(pix, sizeof(unsigned long));
         if ((pixels == NULL) || (rpixels == NULL))
             Error("Unable to allocate memory for pixel conversion");
         for (i = 0; i < pix; i++) {

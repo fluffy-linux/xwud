@@ -35,6 +35,16 @@ conf = configuration_data()
 package_string = ' '.join(meson.project_name(), meson.project_version())
 conf.set_quoted('PACKAGE_STRING', package_string)
 
+# Replaces AC_USE_SYSTEM_EXTENSIONS
+if host_machine.system() == 'sunos'
+    system_extensions = '-D__EXTENSIONS__'
+elif host_machine.system() == 'netbsd'
+    system_extensions = '-D_OPENBSD_SOURCE'
+else
+    system_extensions = '-D_GNU_SOURCE'
+endif
+add_project_arguments(system_extensions, language: ['c'])
+
 cc = meson.get_compiler('c')
 
 # Replacement for XORG_DEFAULT_OPTIONS
@@ -46,6 +56,28 @@ endif
 dep_libx11  = dependency('x11', required: true)
 dep_xproto  = dependency('xproto', required: true, version: '>= 7.0.25')
 deps = [dep_libx11, dep_xproto]
+
+# Checks for library functions
+has_reallocarray = cc.has_function(
+  'reallocarray',
+  args: system_extensions,
+  prefix: '#include <stdlib.h>'
+)
+if not has_reallocarray
+  libbsd_dep = dependency('libbsd-overlay', required: false)
+  if libbsd_dep.found()
+    has_reallocarray = cc.has_function(
+      'reallocarray',
+      args: system_extensions,
+      prefix: '#include <stdlib.h>',
+      dependencies: libbsd_dep
+    )
+    if has_reallocarray
+      deps += libbsd_dep
+    endif
+  endif
+endif
+conf.set('HAVE_REALLOCARRAY', has_reallocarray ? 1 : false)
 
 config_h = configure_file(output: 'config.h', configuration: conf)
 add_project_arguments('-DHAVE_CONFIG_H', language: ['c'])
