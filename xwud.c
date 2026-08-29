@@ -68,11 +68,12 @@ static void Do_StdCol(Display *dpy, XStandardColormap *stdmap, int ncolors,
 static Colormap CopyColormapAndFree(Display *dpy, Colormap colormap);
 static void Do_Pseudo(Display *dpy, Colormap *colormap, int ncolors,
                       XColor *colors, XImage *in_image, XImage *out_image);
-static void Do_Direct(Display *dpy, XWDFileHeader *header, Colormap *colormap,
-                      int ncolors, XColor *colors,
-                      XImage *in_image, XImage *out_image, XVisualInfo *vinfo);
+static void Do_Direct(Display *dpy, XWDFileHeader *header,
+                      Colormap *colormap, int ncolors, XColor *colors,
+                      XImage *in_image, XImage *out_image,
+                      XVisualInfo *vinfo);
 static unsigned int Image_Size(XImage *image);
-static void Error(const char *string) _X_NORETURN;
+static void _X_NORETURN Error(const char *string);
 static void _swapshort(char *bp, unsigned int n);
 static void _swaplong(char *bp, unsigned int n);
 static void DumpHeader(const XWDFileHeader *header, const char *win_name);
@@ -81,15 +82,14 @@ static void _X_NORETURN _X_COLD
 usage(const char *errmsg, int exitstatus)
 {
     if (errmsg != NULL)
-        fprintf (stderr, "%s: %s\n\n", progname, errmsg);
+        fprintf(stderr, "%s: %s\n\n", progname, errmsg);
 
     fprintf(stderr, "usage: %s %s",
             progname,
             " [-in <file>] [-noclick] [-geometry <geom>] [-display <display>]\n"
  "            [-new] [-std <maptype>] [-raw] [-vis <vis-type-or-id>]\n"
  "            [-help] [-rv] [-plane <number>] [-fg <color>] [-bg <color>]\n"
- "            [-scale] [-dumpheader] [-version]\n"
-        );
+ "            [-scale] [-dumpheader] [-version]\n");
     exit(exitstatus);
 }
 
@@ -144,7 +144,7 @@ main(int argc, char *argv[])
     Window image_win;
     Colormap colormap;
     XEvent event;
-    register XExposeEvent *expose = (XExposeEvent *)&event;
+    register XExposeEvent *expose = (XExposeEvent *) &event;
     GC gc;
     XGCValues gc_val;
     XWDFileHeader header;
@@ -256,8 +256,8 @@ main(int argc, char *argv[])
             puts(PACKAGE_STRING);
             exit(EXIT_SUCCESS);
         }
-        fprintf (stderr, "%s: unrecognized argument '%s'\n\n",
-                 progname, argv[i]);
+        fprintf(stderr, "%s: unrecognized argument '%s'\n\n",
+                progname, argv[i]);
         usage(NULL, EXIT_FAILURE);
     }
 
@@ -282,33 +282,33 @@ main(int argc, char *argv[])
     /*
      * Read in header information.
      */
-    if(!Read((char *)&header, SIZEOF(XWDheader), 1, in_file))
-      Error("Unable to read dump file header.");
+    if (!Read((char *) &header, SIZEOF(XWDheader), 1, in_file))
+        Error("Unable to read dump file header.");
 
     if (*(char *) &swaptest)
         _swaplong((char *) &header, SIZEOF(XWDheader));
 
     /* check to see if the dump file is in the proper format */
     if (header.file_version != XWD_FILE_VERSION) {
-        fprintf(stderr,"xwud: XWD file format version mismatch.");
+        fprintf(stderr, "xwud: XWD file format version mismatch.");
         Error("exiting.");
     }
     if (header.header_size < SIZEOF(XWDheader)) {
-        fprintf(stderr,"xwud: XWD header size is too small.");
+        fprintf(stderr, "xwud: XWD header size is too small.");
         Error("exiting.");
     }
 
     /* alloc window name */
     win_name_size = (header.header_size - SIZEOF(XWDheader));
     if (win_name_size < 0)
-      Error("win_name_size");
-    if((win_name = malloc((unsigned) win_name_size + 6)) == NULL)
-      Error("Can't malloc window name storage.");
+        Error("win_name_size");
+    if ((win_name = malloc((unsigned) win_name_size + 6)) == NULL)
+        Error("Can't malloc window name storage.");
     strcpy(win_name, "xwud: ");
 
-     /* read in window name */
-    if(!Read(win_name + 6, sizeof(char), win_name_size, in_file))
-      Error("Unable to read window name from dump file.");
+    /* read in window name */
+    if (!Read(win_name + 6, sizeof(char), win_name_size, in_file))
+        Error("Unable to read window name from dump file.");
     (win_name + 6)[win_name_size - 1] = 0;
 
     if (dump_header) {
@@ -338,12 +338,12 @@ main(int argc, char *argv[])
         Error("Invalid input image header data.");
 
     /* read in the color map buffer */
-    if((ncolors = header.ncolors)) {
-        colors = (XColor *)malloc((unsigned) ncolors * sizeof(XColor));
+    if ((ncolors = header.ncolors)) {
+        colors = (XColor *) malloc((unsigned) ncolors * sizeof(XColor));
         if (!colors)
             Error("Can't malloc color table");
         for (i = 0; i < ncolors; i++) {
-            if(!Read((char *) &xwdcolor, SIZEOF(XWDColor), 1, in_file))
+            if (!Read((char *) &xwdcolor, SIZEOF(XWDColor), 1, in_file))
                 Error("Unable to read color map from dump file.");
             colors[i].pixel = xwdcolor.pixel;
             colors[i].red = xwdcolor.red;
@@ -364,14 +364,14 @@ main(int argc, char *argv[])
 
     /* alloc the pixel buffer */
     buffer_size = Image_Size(in_image);
-    if((buffer = malloc(buffer_size)) == NULL)
-      Error("Can't malloc data buffer.");
+    if ((buffer = malloc(buffer_size)) == NULL)
+        Error("Can't malloc data buffer.");
 
     /* read in the image data */
-    if (!Read(buffer, sizeof(char), (int)buffer_size, in_file))
+    if (!Read(buffer, sizeof(char), (int) buffer_size, in_file))
         Error("Unable to read pixmap from dump file.");
 
-     /* close the input file */
+    /* close the input file */
     (void) fclose(in_file);
 
     if (plane >= in_image->depth)
@@ -404,42 +404,50 @@ main(int argc, char *argv[])
     }
     vinfo.screen = screen;
     mask = VisualScreenMask;
-    if (vis)
-    {
+    if (vis) {
         char *vt = strdup(vis);
+
         Latin1Upper(vt);
         if (strcmp(vt, "STATICGRAY") == 0) {
             vinfo.class = StaticGray;
             mask |= VisualClassMask;
-        } else if (strcmp(vt, "GRAYSCALE") == 0) {
+        }
+        else if (strcmp(vt, "GRAYSCALE") == 0) {
             vinfo.class = GrayScale;
             mask |= VisualClassMask;
-        } else if (strcmp(vt, "STATICCOLOR") == 0) {
+        }
+        else if (strcmp(vt, "STATICCOLOR") == 0) {
             vinfo.class = StaticColor;
             mask |= VisualClassMask;
-        } else if (strcmp(vt, "PSEUDOCOLOR") == 0) {
+        }
+        else if (strcmp(vt, "PSEUDOCOLOR") == 0) {
             vinfo.class = PseudoColor;
             mask |= VisualClassMask;
-        } else if (strcmp(vt, "DIRECTCOLOR") == 0) {
+        }
+        else if (strcmp(vt, "DIRECTCOLOR") == 0) {
             vinfo.class = DirectColor;
             mask |= VisualClassMask;
-        } else if (strcmp(vt, "TRUECOLOR") == 0) {
+        }
+        else if (strcmp(vt, "TRUECOLOR") == 0) {
             vinfo.class = TrueColor;
             mask |= VisualClassMask;
-        } else if (strcmp(vt, "MATCH") == 0) {
+        }
+        else if (strcmp(vt, "MATCH") == 0) {
             vinfo.class = header.visual_class;
             mask |= VisualClassMask;
-        } else if (strcmp(vt, "DEFAULT") == 0) {
-            vinfo.visualid= XVisualIDFromVisual(DefaultVisual(dpy, screen));
+        }
+        else if (strcmp(vt, "DEFAULT") == 0) {
+            vinfo.visualid = XVisualIDFromVisual(DefaultVisual(dpy, screen));
             mask |= VisualIDMask;
-        } else {
+        }
+        else {
             vinfo.visualid = 0;
             mask |= VisualIDMask;
             sscanf(vis, "0x%lx", &vinfo.visualid);
             if (!vinfo.visualid)
-              sscanf(vis, "%lu", &vinfo.visualid);
+                sscanf(vis, "%lu", &vinfo.visualid);
             if (!vinfo.visualid)
-              Error("invalid visual specifier");
+                Error("invalid visual specifier");
         }
     }
     if (rawbits && (in_image->depth > 1) && (plane < 0)) {
@@ -469,9 +477,10 @@ main(int argc, char *argv[])
                 break;
             }
         }
-    } else if ((in_image->depth == 1) ||
-               ((in_image->format == ZPixmap) && (plane >= 0)) ||
-               rawbits) {
+    }
+    else if ((in_image->depth == 1) ||
+             ((in_image->format == ZPixmap) && (plane >= 0)) ||
+             rawbits) {
         vinfo = vinfos[0];
         if (!(mask & VisualIDMask)) {
             for (i = 0; i < count; i++) {
@@ -483,16 +492,17 @@ main(int argc, char *argv[])
                 }
             }
         }
-    } else {
+    }
+    else {
         /* get best visual */
         vinfo = vinfos[0];
         for (i = 0; i < count; i++) {
             int z1, z2;
+
             z2 = EffectiveSize(&vinfos[i]);
             if ((z2 >= ncolors) &&
                 (vinfos[i].depth == in_image->depth) &&
-                (vinfos[i].class == header.visual_class))
-            {
+                (vinfos[i].class == header.visual_class)) {
                 vinfo = vinfos[i];
                 break;
             }
@@ -529,12 +539,14 @@ main(int argc, char *argv[])
                                    AllocAll);
         if (ncolors) {
             for (i = 0; i < ncolors; i++)
-                colors[i].flags = DoRed|DoGreen|DoBlue;
+                colors[i].flags = DoRed | DoGreen | DoBlue;
             XStoreColors(dpy, colormap, colors, ncolors);
         }
-    } else if (std) {
+    }
+    else if (std) {
         colormap = stdmap->colormap;
-    } else {
+    }
+    else {
         if (!newmap && (vinfo.visual == DefaultVisual(dpy, screen)))
             colormap = DefaultColormap(dpy, screen);
         else
@@ -554,9 +566,11 @@ main(int argc, char *argv[])
             Error("Can't malloc output image data");
         Extract_Plane(in_image, out_image, plane);
         ncolors = 0;
-    } else if (rawbits || newmap) {
+    }
+    else if (rawbits || newmap) {
         out_image = in_image;
-    } else {
+    }
+    else {
         out_image = XCreateImage(dpy, vinfo.visual, vinfo.depth,
                                  (vinfo.depth == 1) ? XYBitmap :
                                                       in_image->format,
@@ -571,8 +585,9 @@ main(int argc, char *argv[])
                 Do_StdGray(dpy, stdmap, ncolors, colors, in_image, out_image);
             else
                 Do_StdCol(dpy, stdmap, ncolors, colors, in_image, out_image);
-        } else if ((header.visual_class == TrueColor) ||
-                   (header.visual_class == DirectColor))
+        }
+        else if ((header.visual_class == TrueColor) ||
+                 (header.visual_class == DirectColor))
             Do_Direct(dpy, &header, &colormap, ncolors, colors,
                       in_image, out_image, &vinfo);
         else
@@ -586,21 +601,23 @@ main(int argc, char *argv[])
         else if ((ncolors == 2) && XAllocColor(dpy, colormap, &colors[1]))
             gc_val.foreground = colors[1].pixel;
         else
-            gc_val.foreground = BlackPixel (dpy, screen);
+            gc_val.foreground = BlackPixel(dpy, screen);
         if (bgname &&
             XAllocNamedColor(dpy, colormap, bgname, &color, &igncolor))
             gc_val.background = color.pixel;
         else if ((ncolors == 2) && XAllocColor(dpy, colormap, &colors[0]))
             gc_val.background = colors[0].pixel;
         else
-            gc_val.background = WhitePixel (dpy, screen);
+            gc_val.background = WhitePixel(dpy, screen);
         if (inverse) {
             unsigned long tmp;
+
             tmp = gc_val.foreground;
             gc_val.foreground = gc_val.background;
             gc_val.background = tmp;
         }
-    } else {
+    }
+    else {
         gc_val.background = XGetPixel(out_image, 0, 0);
         gc_val.foreground = 0;
     }
@@ -611,7 +628,7 @@ main(int argc, char *argv[])
         attributes.bit_gravity = ForgetGravity;
     else
         attributes.bit_gravity = NorthWestGravity;
-    attributes.event_mask = ButtonPressMask|ButtonReleaseMask|KeyPressMask|
+    attributes.event_mask = ButtonPressMask | ButtonReleaseMask | KeyPressMask |
                             ExposureMask;
     if (scale)
         attributes.event_mask |= StructureNotifyMask;
@@ -623,10 +640,10 @@ main(int argc, char *argv[])
     hints.height = out_image->height;
     if (geom)
         gbits = XParseGeometry(geom, &hints.x, &hints.y,
-                               (unsigned int *)&hints.width,
-                               (unsigned int *)&hints.height);
-    hints.flags = ((gbits & (XValue|YValue)) ? USPosition : 0) |
-                  ((gbits & (HeightValue|WidthValue)) ? USSize : PSize);
+                               (unsigned int *) &hints.width,
+                               (unsigned int *) &hints.height);
+    hints.flags = ((gbits & (XValue | YValue)) ? USPosition : 0) |
+                  ((gbits & (HeightValue | WidthValue)) ? USSize : PSize);
     if (!scale) {
         hints.flags |= PMaxSize;
         hints.max_width = (hints.width > out_image->width) ?
@@ -643,41 +660,41 @@ main(int argc, char *argv[])
     image_win = XCreateWindow(dpy, RootWindow(dpy, screen),
                               hints.x, hints.y, hints.width, hints.height,
                               0, vinfo.depth, InputOutput, vinfo.visual,
-                              CWBorderPixel|CWBackPixel|CWColormap|CWEventMask|CWBitGravity,
-                              &attributes);
+                              CWBorderPixel | CWBackPixel | CWColormap |
+                              CWEventMask | CWBitGravity, &attributes);
     win_width = hints.width;
     win_height = hints.height;
 
     /* Setup for ICCCM delete window. */
     wm_protocols = XInternAtom(dpy, "WM_PROTOCOLS", False);
     wm_delete_window = XInternAtom(dpy, "WM_DELETE_WINDOW", False);
-    (void) XSetWMProtocols (dpy, image_win, &wm_delete_window, 1);
+    (void) XSetWMProtocols(dpy, image_win, &wm_delete_window, 1);
 
     textprop.value = (unsigned char *) win_name;
     textprop.encoding = XA_STRING;
     textprop.format = 8;
     textprop.nitems = strlen(win_name);
-    class_hint.res_name = (char *)NULL;
+    class_hint.res_name = (char *) NULL;
     class_hint.res_class = "Xwud";
     /* set standard properties */
-    XSetWMProperties(dpy, image_win, &textprop, (XTextProperty *)NULL,
-                     argv, argc, &hints, (XWMHints *)NULL, &class_hint);
+    XSetWMProperties(dpy, image_win, &textprop, (XTextProperty *) NULL,
+                     argv, argc, &hints, (XWMHints *) NULL, &class_hint);
 
     /* map the image window */
     XMapWindow(dpy, image_win);
 
-    gc = XCreateGC (dpy, image_win, GCForeground|GCBackground, &gc_val);
+    gc = XCreateGC(dpy, image_win, GCForeground | GCBackground, &gc_val);
 
     while (1) {
         /* wait on mouse input event to terminate */
         XNextEvent(dpy, &event);
-        switch(event.type) {
+        switch (event.type) {
         case ClientMessage:
-          if (event.xclient.message_type == wm_protocols &&
-              event.xclient.data.l[0] == wm_delete_window)  {
-            XCloseDisplay(dpy);
-            exit(EXIT_SUCCESS);         /* ICCCM delete window */
-          }
+            if (event.xclient.message_type == wm_protocols &&
+                event.xclient.data.l[0] == wm_delete_window) {
+                XCloseDisplay(dpy);
+                exit(EXIT_SUCCESS);     /* ICCCM delete window */
+            }
             break;
         case ButtonPress:
             break;
@@ -711,8 +728,7 @@ main(int argc, char *argv[])
                 if ((out_image->height - expose->y) < expose->height)
                     expose->height = out_image->height - expose->y;
                 putImage(dpy, image_win, gc, out_image,
-                          expose->x, expose->y,
-                          expose->width, expose->height);
+                         expose->x, expose->y, expose->width, expose->height);
             }
             break;
         }
@@ -726,6 +742,7 @@ putImage(Display *dpy, Window image_win, GC gc, XImage *out_image,
 {
 #define SPLIT_SIZE  100
     int t_x, t_y, t_w, t_h;
+
     if (split) {
         for (t_y = y; t_y < y + h; t_y += t_h) {
             t_h = SPLIT_SIZE;
@@ -739,8 +756,9 @@ putImage(Display *dpy, Window image_win, GC gc, XImage *out_image,
                           t_x, t_y, t_x, t_y, t_w, t_h);
             }
         }
-    } else {
-        XPutImage (dpy, image_win, gc, out_image, x, y, x, y, w, h);
+    }
+    else {
+        XPutImage(dpy, image_win, gc, out_image, x, y, x, y, w, h);
     }
 }
 
@@ -751,8 +769,8 @@ typedef unsigned long Pixel;
 #define roundint(x)                   (int)((x) + 0.5)
 
 typedef struct {
-  Position *x, *y;
-  Dimension *width, *height;
+    Position *x, *y;
+    Dimension *width, *height;
 } Table;
 
 static void
@@ -776,8 +794,8 @@ putScaledImage(Display *display, Drawable d, GC gc, XImage *src_image,
         return;
     }
 
-    ratio_x = (double)dest_width / (double)src_image->width;
-    ratio_y = (double)dest_height / (double)src_image->height;
+    ratio_x = (double) dest_width / (double) src_image->width;
+    ratio_y = (double) dest_height / (double) src_image->height;
 
     src_x = exp_x / ratio_x;
     if (src_x >= src_image->width)
@@ -799,11 +817,9 @@ putScaledImage(Display *display, Drawable d, GC gc, XImage *src_image,
     h = strip_height + roundint(ratio_y);
     dest_image = XCreateImage(display,
                               DefaultVisualOfScreen(
-                                             DefaultScreenOfDisplay(display)),
-                              src_image->depth, src_image->format,
-                              0, NULL,
-                              dest_width, h,
-                              src_image->bitmap_pad, 0);
+                                  DefaultScreenOfDisplay(display)),
+                              src_image->depth, src_image->format, 0, NULL,
+                              dest_width, h, src_image->bitmap_pad, 0);
     dest_image->data = malloc(dest_image->bytes_per_line * h);
     if (dest_image->data == NULL)
         Error("Can't malloc scaled image data");
@@ -819,7 +835,7 @@ putScaledImage(Display *display, Drawable d, GC gc, XImage *src_image,
     table.width = (Dimension *) malloc(sizeof(Dimension) * src_image->width);
     if (table.width == NULL)
         Error("Can't malloc scaled image width table");
-    table.height = (Dimension *) malloc(sizeof(Dimension)*src_image->height);
+    table.height = (Dimension *) malloc(sizeof(Dimension) * src_image->height);
     if (table.height == NULL)
         Error("Can't malloc scaled image height table");
 
@@ -846,7 +862,7 @@ putScaledImage(Display *display, Drawable d, GC gc, XImage *src_image,
                 continue;
             if (fast8) {
                 for (x = src_x; x < src_max_x; x++) {
-                    pixel = ((unsigned char *)src_image->data)
+                    pixel = ((unsigned char *) src_image->data)
                         [y * src_image->bytes_per_line + x];
                     for (h = 0; h < table.height[y]; h++) {
                         memset(dest_image->data +
@@ -855,7 +871,8 @@ putScaledImage(Display *display, Drawable d, GC gc, XImage *src_image,
                                pixel, table.width[x]);
                     }
                 }
-            } else {
+            }
+            else {
                 for (x = src_x; x < src_max_x; x++) {
                     pixel = XGetPixel(src_image, x, y);
                     for (h = 0; h < table.height[y]; h++) {
@@ -885,11 +902,10 @@ putScaledImage(Display *display, Drawable d, GC gc, XImage *src_image,
 static void
 Latin1Upper(char *s)
 {
-    unsigned char *str = (unsigned char *)s;
+    unsigned char *str = (unsigned char *) s;
     unsigned char c;
 
-    for (; (c = *str); str++)
-    {
+    for (; (c = *str); str++) {
         if ((c >= XK_a) && (c <= XK_z))
             *str = c - (XK_a - XK_A);
         else if ((c >= XK_agrave) && (c <= XK_odiaeresis))
@@ -967,8 +983,7 @@ Do_StdGray(Display *dpy, XStandardColormap *stdmap,
                           * lim) >> 16) * stdmap->red_mult);
     for (y = 0; y < in_image->height; y++) {
         for (x = 0; x < in_image->width; x++) {
-            XPutPixel(out_image, x, y,
-                      colors[XGetPixel(in_image, x, y)].pixel);
+            XPutPixel(out_image, x, y, colors[XGetPixel(in_image, x, y)].pixel);
         }
     }
 }
@@ -993,8 +1008,7 @@ Do_StdCol(Display *dpy, XStandardColormap *stdmap,
                        MapVal(color->blue, limb, stdmap->blue_mult);
     for (y = 0; y < in_image->height; y++) {
         for (x = 0; x < in_image->width; x++) {
-            XPutPixel(out_image, x, y,
-                      colors[XGetPixel(in_image, x, y)].pixel);
+            XPutPixel(out_image, x, y, colors[XGetPixel(in_image, x, y)].pixel);
         }
     }
 }
@@ -1006,7 +1020,7 @@ CopyColormapAndFree(Display *dpy, Colormap colormap)
         return XCopyColormapAndFree(dpy, colormap);
     Error("Visual type is not large enough to hold all colors of the image.");
     /*NOTREACHED*/
-    return (Colormap)0;
+    return (Colormap) 0;
 }
 
 static void
@@ -1042,8 +1056,8 @@ Do_Direct(Display *dpy, XWDFileHeader *header, Colormap *colormap,
     XColor color;
     unsigned long rmask, gmask, bmask;
     unsigned long ormask, ogmask, obmask;
-    unsigned long  rshift = 0, gshift = 0, bshift = 0;
-    unsigned long  orshift = 0, ogshift = 0, obshift = 0;
+    unsigned long rshift = 0, gshift = 0, bshift = 0;
+    unsigned long orshift = 0, ogshift = 0, obshift = 0;
     int i;
     unsigned long pix, xpix;
     unsigned long *pixels, *rpixels;
@@ -1065,7 +1079,7 @@ Do_Direct(Display *dpy, XWDFileHeader *header, Colormap *colormap,
     }
     if (in_image->depth <= 12) {
         pix = 1 << in_image->depth;
-        pixels = (unsigned long *)malloc(sizeof(unsigned long) * pix);
+        pixels = (unsigned long *) malloc(sizeof(unsigned long) * pix);
         if (pixels == NULL)
             Error("Unable to allocate memory for pixel conversion");
         for (i = 0; i < pix; i++)
@@ -1082,12 +1096,13 @@ Do_Direct(Display *dpy, XWDFileHeader *header, Colormap *colormap,
                         color.red = colors[color.red].red;
                         color.green = colors[color.green].green;
                         color.blue = colors[color.blue].blue;
-                    } else {
-                        color.red = (((unsigned long)color.red * 65535) /
+                    }
+                    else {
+                        color.red = (((unsigned long) color.red * 65535) /
                                      rmask);
-                        color.green = (((unsigned long)color.green * 65535) /
+                        color.green = (((unsigned long) color.green * 65535) /
                                        gmask);
-                        color.blue = (((unsigned long)color.blue * 65535) /
+                        color.blue = (((unsigned long) color.blue * 65535) /
                                       bmask);
                     }
                     if (!XAllocColor(dpy, *colormap, &color)) {
@@ -1100,8 +1115,8 @@ Do_Direct(Display *dpy, XWDFileHeader *header, Colormap *colormap,
             }
         }
         free(pixels);
-    } else if (header->visual_class == TrueColor &&
-               vinfo->class == TrueColor) {
+    }
+    else if (header->visual_class == TrueColor && vinfo->class == TrueColor) {
         ormask = vinfo->red_mask;
         while (!(ormask & 1)) {
             ormask >>= 1;
@@ -1129,12 +1144,13 @@ Do_Direct(Display *dpy, XWDFileHeader *header, Colormap *colormap,
                 XPutPixel(out_image, x, y, xpix);
             }
         }
-    } else {
+    }
+    else {
         if (header->visual_class == TrueColor)
             ncolors = 0;
         pix = 1 << 12;
-        pixels = (unsigned long *)malloc(sizeof(unsigned long) * pix);
-        rpixels = (unsigned long *)malloc(sizeof(unsigned long) * pix);
+        pixels = (unsigned long *) malloc(sizeof(unsigned long) * pix);
+        rpixels = (unsigned long *) malloc(sizeof(unsigned long) * pix);
         if ((pixels == NULL) || (rpixels == NULL))
             Error("Unable to allocate memory for pixel conversion");
         for (i = 0; i < pix; i++) {
@@ -1155,12 +1171,13 @@ Do_Direct(Display *dpy, XWDFileHeader *header, Colormap *colormap,
                         color.red = colors[color.red].red;
                         color.green = colors[color.green].green;
                         color.blue = colors[color.blue].blue;
-                    } else {
-                        color.red = (((unsigned long)color.red * 65535) /
+                    }
+                    else {
+                        color.red = (((unsigned long) color.red * 65535) /
                                      rmask);
-                        color.green = (((unsigned long)color.green * 65535) /
+                        color.green = (((unsigned long) color.green * 65535) /
                                        gmask);
-                        color.blue = (((unsigned long)color.blue * 65535) /
+                        color.blue = (((unsigned long) color.blue * 65535) /
                                       bmask);
                     }
                     if (!XAllocColor(dpy, *colormap, &color)) {
@@ -1182,20 +1199,20 @@ static unsigned int
 Image_Size(XImage *image)
 {
     if (image->format != ZPixmap)
-      return(image->bytes_per_line * image->height * image->depth);
+        return (image->bytes_per_line * image->height * image->depth);
 
-    return((unsigned)image->bytes_per_line * image->height);
+    return ((unsigned) image->bytes_per_line * image->height);
 }
 
 static void
 Error(const char *string)
 {
-        fprintf(stderr, "xwud: Error => %s\n", string);
-        if (errno != 0) {
-                perror("xwud");
-                fprintf(stderr, "\n");
-        }
-        exit(EXIT_FAILURE);
+    fprintf(stderr, "xwud: Error => %s\n", string);
+    if (errno != 0) {
+        perror("xwud");
+        fprintf(stderr, "\n");
+    }
+    exit(EXIT_FAILURE);
 }
 
 static void
@@ -1235,32 +1252,31 @@ _swaplong(char *bp, unsigned int n)
 static void
 DumpHeader(const XWDFileHeader *header, const char *win_name)
 {
-        printf("window name:        %s\n", win_name);
-        printf("sizeof(XWDheader):  %d\n", (int)sizeof(*header));
-        printf("header size:        %d\n", (int)header->header_size);
-        printf("file version:       %d\n", (int)header->file_version);
-        printf("pixmap format:      %d\n", (int)header->pixmap_format);
-        printf("pixmap depth:       %d\n", (int)header->pixmap_depth);
-        printf("pixmap width:       %d\n", (int)header->pixmap_width);
-        printf("pixmap height:      %d\n", (int)header->pixmap_height);
-        printf("x offset:           %d\n", (int)header->xoffset);
-        printf("byte order:         %d\n", (int)header->byte_order);
-        printf("bitmap unit:        %d\n", (int)header->bitmap_unit);
-        printf("bitmap bit order:   %d\n", (int)header->bitmap_bit_order);
-        printf("bitmap pad:         %d\n", (int)header->bitmap_pad);
-        printf("bits per pixel:     %d\n", (int)header->bits_per_pixel);
-        printf("bytes per line:     %d\n", (int)header->bytes_per_line);
-        printf("visual class:       %d\n", (int)header->visual_class);
-        printf("red mask:           %d\n", (int)header->red_mask);
-        printf("green mask:         %d\n", (int)header->green_mask);
-        printf("blue mask:          %d\n", (int)header->blue_mask);
-        printf("bits per rgb:       %d\n", (int)header->bits_per_rgb);
-        printf("colormap entries:   %d\n", (int)header->colormap_entries);
-        printf("num colors:         %d\n", (int)header->ncolors);
-        printf("window width:       %d\n", (int)header->window_width);
-        printf("window height:      %d\n", (int)header->window_height);
-        printf("window x:           %d\n", (int)header->window_x);
-        printf("window y:           %d\n", (int)header->window_y);
-        printf("border width:       %d\n", (int)header->window_bdrwidth);
+    printf("window name:        %s\n", win_name);
+    printf("sizeof(XWDheader):  %d\n", (int) sizeof(*header));
+    printf("header size:        %d\n", (int) header->header_size);
+    printf("file version:       %d\n", (int) header->file_version);
+    printf("pixmap format:      %d\n", (int) header->pixmap_format);
+    printf("pixmap depth:       %d\n", (int) header->pixmap_depth);
+    printf("pixmap width:       %d\n", (int) header->pixmap_width);
+    printf("pixmap height:      %d\n", (int) header->pixmap_height);
+    printf("x offset:           %d\n", (int) header->xoffset);
+    printf("byte order:         %d\n", (int) header->byte_order);
+    printf("bitmap unit:        %d\n", (int) header->bitmap_unit);
+    printf("bitmap bit order:   %d\n", (int) header->bitmap_bit_order);
+    printf("bitmap pad:         %d\n", (int) header->bitmap_pad);
+    printf("bits per pixel:     %d\n", (int) header->bits_per_pixel);
+    printf("bytes per line:     %d\n", (int) header->bytes_per_line);
+    printf("visual class:       %d\n", (int) header->visual_class);
+    printf("red mask:           %d\n", (int) header->red_mask);
+    printf("green mask:         %d\n", (int) header->green_mask);
+    printf("blue mask:          %d\n", (int) header->blue_mask);
+    printf("bits per rgb:       %d\n", (int) header->bits_per_rgb);
+    printf("colormap entries:   %d\n", (int) header->colormap_entries);
+    printf("num colors:         %d\n", (int) header->ncolors);
+    printf("window width:       %d\n", (int) header->window_width);
+    printf("window height:      %d\n", (int) header->window_height);
+    printf("window x:           %d\n", (int) header->window_x);
+    printf("window y:           %d\n", (int) header->window_y);
+    printf("border width:       %d\n", (int) header->window_bdrwidth);
 }
-
